@@ -12,7 +12,7 @@ void printUsage(const char* programName) {
     std::cout << "Использование: " << programName << " [параметры]\n"
               << "Параметры:\n"
               << "  --config <путь>          Путь к JSON-файлу конфигурации (по умолчанию config/config.json)\n"
-              << "  --storage <file|postgres> Режим хранилища (в Задаче 1 доступен file)\n"
+              << "  --storage <file|postgres> Режим хранилища (file или postgres)\n"
               << "  --file <путь>            Путь к файлу контактов (по умолчанию data/contacts.json)\n"
               << "  -h, --help               Показать эту справку\n";
 }
@@ -35,7 +35,8 @@ int main(int argc, char* argv[]) {
         const std::string storageDesc =
             config.storageType == phonebook::app::StorageType::File
                 ? ("Файл: " + config.filePath)
-                : ("PostgreSQL: " + config.dbHost);
+                : ("PostgreSQL: " + config.dbHost + ":" + std::to_string(config.dbPort) +
+                   "/" + config.dbName);
 
         phonebook::cli::CliApp app(service, std::cin, std::cout, storageDesc);
         return app.run();

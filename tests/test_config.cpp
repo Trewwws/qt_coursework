@@ -71,7 +71,7 @@ TEST_CASE("ConfigLoader: load JSON config and apply CLI args") {
     CHECK_EQ(resolved.filePath, std::string("override/data.json"));
 }
 
-TEST_CASE("RepositoryFactory: creates file repository and rejects postgres in Task 1") {
+TEST_CASE("RepositoryFactory: creates file repository and handles postgres config") {
     TempConfigGuard tmp;
     AppConfig fileCfg;
     fileCfg.storageType = StorageType::File;
@@ -83,5 +83,9 @@ TEST_CASE("RepositoryFactory: creates file repository and rejects postgres in Ta
 
     AppConfig pgCfg;
     pgCfg.storageType = StorageType::Postgres;
+    pgCfg.dbHost = "127.0.0.1";
+    pgCfg.dbPort = 1;
+    pgCfg.dbName = "nonexistent_phonebook";
+    pgCfg.dbUser = "postgres";
     CHECK_THROWS(RepositoryFactory::create(pgCfg));
 }

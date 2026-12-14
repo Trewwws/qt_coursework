@@ -25,6 +25,8 @@ public:
     bool deleteContact(std::uint64_t id);
 
     std::vector<Contact> searchContacts(const ContactSearchCriteria& criteria) const;
+    static bool matchesSearchCriteria(const Contact& contact,
+                                      const ContactSearchCriteria& criteria);
     static std::vector<Contact> sortContacts(std::vector<Contact> contacts,
                                              const SortCriteria& criteria);
 

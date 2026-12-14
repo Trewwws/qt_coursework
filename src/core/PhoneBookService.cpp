@@ -60,49 +60,6 @@ bool matchesPhoneCriteria(const Contact& contact,
     return false;
 }
 
-bool matchesCriteria(const Contact& contact, const ContactSearchCriteria& criteria) {
-    if (!matchesGeneralQuery(contact, criteria.generalQuery)) {
-        return false;
-    }
-
-    const std::string first = text::normalizeSpaces(criteria.firstName);
-    if (!first.empty() && !text::containsCaseInsensitive(contact.firstName, first)) {
-        return false;
-    }
-
-    const std::string last = text::normalizeSpaces(criteria.lastName);
-    if (!last.empty() && !text::containsCaseInsensitive(contact.lastName, last)) {
-        return false;
-    }
-
-    const std::string middle = text::normalizeSpaces(criteria.middleName);
-    if (!middle.empty() && !text::containsCaseInsensitive(contact.middleName, middle)) {
-        return false;
-    }
-
-    const std::string addr = text::normalizeSpaces(criteria.address);
-    if (!addr.empty() && !text::containsCaseInsensitive(contact.address, addr)) {
-        return false;
-    }
-
-    const std::string mail = ContactValidator::normalizeEmail(criteria.email);
-    if (!mail.empty() && !text::containsCaseInsensitive(contact.email, mail)) {
-        return false;
-    }
-
-    if (!matchesPhoneCriteria(contact, criteria.phone, criteria.phoneType)) {
-        return false;
-    }
-
-    if (criteria.birthDate.has_value()) {
-        if (!contact.birthDate.has_value() || *contact.birthDate != *criteria.birthDate) {
-            return false;
-        }
-    }
-
-    return true;
-}
-
 int compareOptionalStringsNullsLast(const std::string& lhs,
                                     const std::string& rhs,
                                     SortOrder order) {
@@ -254,11 +211,55 @@ std::vector<Contact> PhoneBookService::searchContacts(const ContactSearchCriteri
 
     std::vector<Contact> matched;
     for (const auto& contact : all) {
-        if (matchesCriteria(contact, criteria)) {
+        if (matchesSearchCriteria(contact, criteria)) {
             matched.push_back(contact);
         }
     }
     return matched;
+}
+
+bool PhoneBookService::matchesSearchCriteria(const Contact& contact,
+                                             const ContactSearchCriteria& criteria) {
+    if (!matchesGeneralQuery(contact, criteria.generalQuery)) {
+        return false;
+    }
+
+    const std::string first = text::normalizeSpaces(criteria.firstName);
+    if (!first.empty() && !text::containsCaseInsensitive(contact.firstName, first)) {
+        return false;
+    }
+
+    const std::string last = text::normalizeSpaces(criteria.lastName);
+    if (!last.empty() && !text::containsCaseInsensitive(contact.lastName, last)) {
+        return false;
+    }
+
+    const std::string middle = text::normalizeSpaces(criteria.middleName);
+    if (!middle.empty() && !text::containsCaseInsensitive(contact.middleName, middle)) {
+        return false;
+    }
+
+    const std::string addr = text::normalizeSpaces(criteria.address);
+    if (!addr.empty() && !text::containsCaseInsensitive(contact.address, addr)) {
+        return false;
+    }
+
+    const std::string mail = ContactValidator::normalizeEmail(criteria.email);
+    if (!mail.empty() && !text::containsCaseInsensitive(contact.email, mail)) {
+        return false;
+    }
+
+    if (!matchesPhoneCriteria(contact, criteria.phone, criteria.phoneType)) {
+        return false;
+    }
+
+    if (criteria.birthDate.has_value()) {
+        if (!contact.birthDate.has_value() || *contact.birthDate != *criteria.birthDate) {
+            return false;
+        }
+    }
+
+    return true;
 }
 
 std::vector<Contact> PhoneBookService::sortContacts(std::vector<Contact> contacts,
