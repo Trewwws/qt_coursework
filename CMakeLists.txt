@@ -11,8 +11,8 @@ set(CMAKE_CXX_STANDARD_REQUIRED ON)
 set(CMAKE_CXX_EXTENSIONS OFF)
 
 option(PHONEBOOK_BUILD_CLI "Build console application without Qt (Task 1+)" ON)
-option(PHONEBOOK_BUILD_GUI "Build Qt Widgets GUI application (Task 2)" OFF)
-option(PHONEBOOK_ENABLE_POSTGRES "Enable PostgreSQL storage backend (Task 2)" OFF)
+option(PHONEBOOK_BUILD_GUI "Build Qt Widgets GUI application (Task 2)" ON)
+option(PHONEBOOK_ENABLE_POSTGRES "Enable PostgreSQL storage backend (Task 2)" ON)
 option(PHONEBOOK_BUILD_TESTS "Build unit tests" ON)
 
 function(phonebook_apply_warnings target_name)
@@ -48,6 +48,20 @@ target_link_libraries(phonebook_storage_file
 )
 phonebook_apply_warnings(phonebook_storage_file)
 
+if(PHONEBOOK_ENABLE_POSTGRES)
+    find_package(PostgreSQL REQUIRED)
+    add_library(phonebook_storage_postgres STATIC
+        src/storage/postgres/PostgresContactRepository.cpp
+    )
+    target_link_libraries(phonebook_storage_postgres
+        PUBLIC
+            phonebook_core
+        PRIVATE
+            PostgreSQL::PostgreSQL
+    )
+    phonebook_apply_warnings(phonebook_storage_postgres)
+endif()
+
 add_library(phonebook_app_config STATIC
     src/app/ConfigLoader.cpp
     src/app/RepositoryFactory.cpp
@@ -56,7 +70,11 @@ target_link_libraries(phonebook_app_config
     PUBLIC
         phonebook_core
         phonebook_storage_file
+        $<$<BOOL:${PHONEBOOK_ENABLE_POSTGRES}>:phonebook_storage_postgres>
 )
+if(PHONEBOOK_ENABLE_POSTGRES)
+    target_compile_definitions(phonebook_app_config PUBLIC PHONEBOOK_ENABLE_POSTGRES)
+endif()
 phonebook_apply_warnings(phonebook_app_config)
 
 if(PHONEBOOK_BUILD_CLI)
@@ -82,11 +100,40 @@ if(PHONEBOOK_BUILD_CLI)
     phonebook_apply_warnings(phonebook_cli)
 endif()
 
-if(PHONEBOOK_ENABLE_POSTGRES)
-    message(WARNING "PHONEBOOK_ENABLE_POSTGRES will be implemented in Task 2.")
-endif()
 if(PHONEBOOK_BUILD_GUI)
-    message(WARNING "PHONEBOOK_BUILD_GUI will be implemented in Task 2.")
+    set(CMAKE_AUTOMOC ON)
+    find_package(QT NAMES Qt6 Qt5 REQUIRED COMPONENTS Widgets)
+    find_package(Qt${QT_VERSION_MAJOR} REQUIRED COMPONENTS Widgets)
+
+    add_library(phonebook_gui_lib STATIC
+        src/gui/ContactDialog.cpp
+        src/gui/ContactDialog.hpp
+        src/gui/ContactFilterProxyModel.cpp
+        src/gui/ContactFilterProxyModel.hpp
+        src/gui/ContactTableModel.cpp
+        src/gui/ContactTableModel.hpp
+        src/gui/MainWindow.cpp
+        src/gui/MainWindow.hpp
+    )
+    target_link_libraries(phonebook_gui_lib
+        PUBLIC
+            phonebook_core
+            Qt${QT_VERSION_MAJOR}::Widgets
+    )
+    phonebook_apply_warnings(phonebook_gui_lib)
+
+    add_executable(phonebook_gui
+        src/app/main_gui.cpp
+    )
+    target_link_libraries(phonebook_gui
+        PRIVATE
+            phonebook_core
+            phonebook_storage_file
+            phonebook_app_config
+            phonebook_gui_lib
+            Qt${QT_VERSION_MAJOR}::Widgets
+    )
+    phonebook_apply_warnings(phonebook_gui)
 endif()
 
 if(PHONEBOOK_BUILD_TESTS)
@@ -102,6 +149,12 @@ if(PHONEBOOK_BUILD_TESTS)
     if(PHONEBOOK_BUILD_CLI)
         list(APPEND PHONEBOOK_TEST_SOURCES tests/test_cli.cpp)
     endif()
+    if(PHONEBOOK_ENABLE_POSTGRES)
+        list(APPEND PHONEBOOK_TEST_SOURCES tests/test_postgres_repository.cpp)
+    endif()
+    if(PHONEBOOK_BUILD_GUI)
+        list(APPEND PHONEBOOK_TEST_SOURCES tests/test_gui_models.cpp)
+    endif()
 
     add_executable(phonebook_tests ${PHONEBOOK_TEST_SOURCES})
     target_link_libraries(phonebook_tests
@@ -110,6 +163,7 @@ if(PHONEBOOK_BUILD_TESTS)
             phonebook_storage_file
             phonebook_app_config
             $<$<BOOL:${PHONEBOOK_BUILD_CLI}>:phonebook_cli_lib>
+            $<$<BOOL:${PHONEBOOK_BUILD_GUI}>:phonebook_gui_lib>
     )
     phonebook_apply_warnings(phonebook_tests)
     add_test(NAME PhoneBookUnitTests COMMAND phonebook_tests)

@@ -2,6 +2,10 @@
 
 #include "storage/file/FileContactRepository.hpp"
 
+#ifdef PHONEBOOK_ENABLE_POSTGRES
+#include "storage/postgres/PostgresContactRepository.hpp"
+#endif
+
 #include <stdexcept>
 
 namespace phonebook::app {
@@ -12,9 +16,20 @@ std::unique_ptr<core::IContactRepository> RepositoryFactory::create(const AppCon
         return std::make_unique<storage::FileContactRepository>(config.filePath);
 
     case StorageType::Postgres:
+#ifdef PHONEBOOK_ENABLE_POSTGRES
+        return std::make_unique<storage::PostgresContactRepository>(
+            storage::PostgresConnectionConfig{
+                config.dbHost,
+                config.dbPort,
+                config.dbName,
+                config.dbUser,
+                config.dbPassword
+            });
+#else
         throw std::runtime_error(
-            "Хранилище PostgreSQL не поддерживается на этапе Задачи 1 "
-            "(будет добавлено в Задаче 2). Используйте '--storage file'.");
+            "Поддержка PostgreSQL отключена при сборке. "
+            "Пересоберите проект с опцией -DPHONEBOOK_ENABLE_POSTGRES=ON.");
+#endif
     }
 
     throw std::runtime_error("Неизвестный тип хранилища.");
