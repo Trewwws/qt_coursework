@@ -1,0 +1,13 @@
+{
+  "storage": "file",
+  "file": {
+    "path": "data/contacts.json"
+  },
+  "postgres": {
+    "host": "localhost",
+    "port": 5432,
+    "dbname": "phonebook",
+    "user": "postgres",
+    "password": "CHANGE_ME"
+  }
+}
